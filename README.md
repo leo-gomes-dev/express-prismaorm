@@ -1,56 +1,54 @@
 # API Express - Arquitetura em Camadas
 
-API RESTful desenvolvida em Node.js com Express para fins didáticos e aplicação de boas práticas de mercado. O projeto utiliza arquitetura em camadas (Layered Architecture), integração híbrida com PostgreSQL e Firebase, controle de taxa de requisições e documentação via Swagger.
+API RESTful desenvolvida em Node.js com Express para fins didáticos e aplicação de boas práticas de mercado. O projeto utiliza arquitetura em camadas (Layered Architecture), persistência de dados com PostgreSQL via Prisma ORM e autenticação baseada em tokens JWT.
 
 ## Arquitetura do Projeto
 
 O sistema segue o padrão de separação de responsabilidades (Separation of Concerns), dividindo o fluxo da aplicação nas seguintes camadas:
 
 ```text
+├── prisma/                      # Esquema do banco de dados e migrações do Prisma
 ├── src/
-│   ├── config/                  # Configurações e conexões externas (PostgreSQL e Firebase)
-│   │   ├── firebase.js
-│   │   └── postgres.js
 │   ├── controllers/             # Recebem as requisições HTTP, validam entradas e retornam respostas
-│   │   └── userController.js
-│   ├── middlewares/             # Interceptadores de requisições (rate limit, autenticação, erros)
-│   │   └── rateLimiter.js
-│   ├── repositories/            # Camada de acesso a dados isolada por tecnologia
-│   │   ├── firebase/
-│   │   │   └── authRepository.js
-│   │   └── postgres/
-│   │       └── userRepository.js
+│   │   └── loginController.js
+│   ├── database/                # Instância e configuração de conexão com o Prisma
+│   │   └── connection.js
+│   ├── generated/               # Cliente Prisma gerado automaticamente
+│   │   └── prisma/
 │   ├── routes/                  # Definição dos endpoints e agrupamento de rotas
+│   │   ├── contactRouter.js
 │   │   ├── index.js
-│   │   └── userRouter.js
-│   ├── services/                # Regras de negócio e orquestração entre repositórios
+│   │   └── loginRouter.js
+│   ├── services/                # Regras de negócio e comunicação com o banco via Prisma
+│   │   ├── authService.js
 │   │   └── userService.js
 │   ├── app.js                   # Configuração da instância do Express e middlewares globais
 │   └── server.js                # Ponto de entrada e inicialização do servidor
 ├── .env                         # Variáveis de ambiente (não versionado)
 ├── .gitignore                   # Arquivos e pastas ignorados pelo Git
 ├── package.json                 # Dependências e scripts da aplicação
+├── package-lock.json            # Controle exato das versões instaladas
+├── prisma7.config.ts            # Configurações do Prisma 7
 └── README.md                    # Documentação do projeto
 ```
 
 ## Fluxo de Execução
 
-1. **Routes:** Recebe a chamada da URL e direciona para o controlador responsável.
-2. **Middlewares:** Aplica regras intermediárias (como o limite de requisições) antes de chegar ao controlador.
-3. **Controllers:** Extrai dados da requisição (`req`), aciona a camada de serviço e devolve o status HTTP (`res`).
-4. **Services:** Executa a regra de negócio da aplicação, integrando dados do Firebase e do PostgreSQL quando necessário.
-5. **Repositories:** Realiza a comunicação direta com os bancos de dados e serviços externos.
+1. **Routes:** Recebe a chamada da URL e direciona para o controlador responsável (`loginRouter` ou `contactRouter`).
+2. **Controllers:** Extrai dados da requisição (`req`), aciona a camada de serviço e devolve o status HTTP (`res`).
+3. **Services:** Executa a regra de negócio da aplicação, realiza criptografia de senhas, valida tokens e consulta o banco de dados.
+4. **Database / Prisma:** Gerencia a comunicação direta e tipada com o banco de dados PostgreSQL.
 
 ## Tecnologias Utilizadas
 
-- **Node.js** (ES Modules)
-- **Express** (`^5.2.1`) - Framework web
+- **Node.js** - Ambiente de execução JavaScript
+- **Express** - Framework web para construção das rotas e middlewares
 - **PostgreSQL** - Banco de dados relacional
-- **Firebase** - Autenticação e serviços em nuvem
-- **Express Rate Limit** (`^8.7.5`) - Proteção contra excesso de requisições
-- **Swagger JSDoc & Swagger UI Express** - Documentação interativa da API
-- **Dotenv** (`^18.0.10`) - Gerenciamento de variáveis de ambiente
-- **Nodemon** - Reinicialização automática em ambiente de desenvolvimento
+- **Prisma ORM (v7)** - Mapeamento objeto-relacional, migrações e cliente de banco de dados
+- **JSON Web Token (JWT)** - Autenticação e geração de tokens de acesso
+- **Bcrypt.js** - Criptografia e validação de senhas
+- **CORS** - Controle de acesso entre origens
+- **Dotenv** - Gerenciamento de variáveis de ambiente
 
 ## Como Executar o Projeto
 
@@ -61,9 +59,23 @@ O sistema segue o padrão de separação de responsabilidades (Separation of Con
    ```
 
 2. **Configure as variáveis de ambiente:**
-   Crie um arquivo `.env` na raiz do projeto com as credenciais do PostgreSQL, Firebase e a porta do servidor.
+   Crie um arquivo `.env` na raiz do projeto com a URL de conexão do PostgreSQL, o segredo do JWT e a porta do servidor:
 
-3. **Inicie o servidor em modo de desenvolvimento:**
+   ```env
+   DATABASE_URL="postgresql://usuario:senha@localhost:5432/nome_do_banco?schema=public"
+   JWT_SECRET="sua_chave_secreta"
+   PORT=3000
+   ```
+
+3. **Execute as migrações e gere o cliente do Prisma:**
+
+   ```bash
+   npx prisma migrate dev
+   npx prisma generate
+   ```
+
+4. **Inicie o servidor:**
+
    ```bash
    npm run dev
    ```
